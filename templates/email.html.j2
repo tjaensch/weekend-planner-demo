@@ -1,0 +1,67 @@
+{#- Table layout and inline styles only: that is what email clients render reliably. -#}
+{% macro entry(i) %}
+<div style="padding:10px 0;border-bottom:1px solid #e8e4da;">
+  <a href="{{ i.url }}" style="font-size:16px;font-weight:600;color:#1f4d3a;text-decoration:underline;">{{ i.title }}</a>
+  {% if i.last_chance %}<span style="font-size:11px;font-weight:600;color:#9b2c20;text-transform:uppercase;">&nbsp;Last chance</span>{% endif %}
+  <div style="font-size:13px;line-height:1.5;color:#6d7a73;">
+    {% if i.when %}{{ i.when }} &middot; {% endif %}<a href="{{ i.map }}" style="color:#6d7a73;">{{ i.town }}, {{ i.state }}</a> &middot; ~{{ i.drive_minutes }} min{% if i.cost %} &middot; {{ i.cost }}{% endif %}
+  </div>
+  <div style="font-size:14px;line-height:1.45;">{{ i.details }} <a href="{{ i.url }}" style="color:#1f4d3a;font-weight:600;white-space:nowrap;">Details &rarr;</a></div>
+</div>
+{% endmacro -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your weekend, {{ dates }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f1ea;color:#22302a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ intro }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;">
+<tr><td align="center" style="padding:16px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;">
+
+<tr><td style="background:#1f4d3a;padding:20px 24px;color:#ffffff;">
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;">Your weekend, {{ dates }}</div>
+  <div style="font-size:14px;line-height:1.5;margin-top:6px;color:#eef5f1;">{{ intro }}</div>
+  {% if weather %}
+  <div style="font-size:13px;line-height:1.6;margin-top:8px;color:#cfe3d8;">
+    {% for p in weather %}<span style="white-space:nowrap;"><b>{{ p.day }}</b> {{ p.temp }}&deg;, {{ p.rain }}% rain</span>{% if not loop.last %} &nbsp;&middot;&nbsp; {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</td></tr>
+
+{% if top %}
+<tr><td style="padding:18px 24px 0;">
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;border-bottom:2px solid #d9872c;padding-bottom:4px;">Top picks</div>
+  {% for t in top %}{{ entry(t) }}{% endfor %}
+</td></tr>
+{% endif %}
+
+{% for s in sections %}
+<tr><td style="padding:18px 24px 0;">
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;border-bottom:2px solid #1f4d3a;padding-bottom:4px;">{{ s.title }}</div>
+  {% for i in s.entries %}{{ entry(i) }}{% endfor %}
+</td></tr>
+{% endfor %}
+
+{% if ahead %}
+<tr><td style="padding:24px 12px 0;">
+  <div style="background:#eef3f8;border-radius:10px;padding:14px 12px 4px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;">Looking ahead: {{ ahead_dates }}</div>
+    <div style="font-size:12px;color:#5c6b7a;border-bottom:2px solid #5c7a99;padding-bottom:4px;">Worth saving the date or booking early</div>
+    {% for i in ahead %}{{ entry(i) }}{% endfor %}
+  </div>
+</td></tr>
+{% endif %}
+
+<tr><td style="padding:20px 24px;font-size:12px;line-height:1.6;color:#8b948f;">
+  Researched by AI for {{ home }}. Drive times are estimates, so check the link before you head out.
+  {% if owner %}<br><br>&copy; {{ year }} {{ owner }}{% endif %}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

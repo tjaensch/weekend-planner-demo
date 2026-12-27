@@ -1,0 +1,107 @@
+# Replace everything here with your own family, home and tastes.
+# The sample family below is made up.
+
+home:
+  label: Maple Falls, a suburb of Columbus, OH
+  latitude: 39.96      # used for the weather forecast
+  longitude: -83.00
+
+family: Two adults and a 6-year-old.
+
+# Two-letter codes of the states you would drive to.
+states: [OH]
+
+# Name shown in the email footer. Leave empty for no footer line.
+copyright_owner: ""
+
+# Fewer per section means a shorter email. Top picks are extra and not repeated below.
+items_per_section: 3
+
+# Events previewed for the weekend after the coming one. 0 turns the preview off.
+look_ahead_items: 5
+
+# One-way drive from home, in minutes.
+travel:
+  nearby: 45
+  day_trip: 120
+  maximum: 180   # "worth the drive" picks, at most two per email
+
+# Places you like. They show your taste and do not limit where suggestions come from.
+favorite_places:
+  - German Village, Columbus, OH
+  - Yellow Springs, OH
+
+food:
+  love:
+    - farm-to-table restaurants
+    - interesting ethnic cuisine
+    - local bakeries
+  never:
+    - generic fast food
+    - national chain restaurants
+
+interests:
+  - exploring landmarks
+  - quirky, off-the-beaten-path things to do and see
+  - outdoor activities
+
+# Anything else you want left out.
+avoid: []
+
+# Specific places and outings you have enjoyed, e.g. "Taqueria Example, Dublin, OH".
+liked: []
+
+# How many weekends a suggestion sits out before it can come back.
+# A longer-running event still returns in its final weekend, marked "Last chance".
+repeats:
+  place_rest_weeks: 8
+  event_rest_weeks: 3
+
+# Leads to look for by month (1 = January). Only what research can back up gets into the email.
+seasonal:
+  1: [ice skating, sledding, winter bird watching, restaurant weeks]
+  2: [Lunar New Year, maple sugaring, Black History Month programs]
+  3: [maple sugaring, St. Patrick's parades, early wildflowers]
+  4: [spring blossoms, egg hunts, spring farm visits]
+  5: [strawberry picking, outdoor festivals, farmers market openings]
+  6: [berry picking, outdoor concerts and movies, Juneteenth events]
+  7: [Independence Day events, river tubing, county fairs]
+  8: [county fairs, sunflower fields, Perseid meteor shower]
+  9: [apple picking, state fairs, hawk migration]
+  10: [pumpkin patches and corn mazes, fall foliage, ghost tours]
+  11: [late fall foliage, holiday markets, first light displays]
+  12: [holiday light displays, train displays, holiday markets]
+
+# Email sections, in order. Each group is researched together.
+research:
+  - - id: seasonal
+      title: In season now
+      brief: Festivals, fairs and activities that are special to this time of year.
+    - id: outdoors
+      title: Outdoors & nature
+      brief: Hikes, parks, ranger programs, animals and nature activities suited to the forecast.
+  - - id: family
+      title: Family & kids
+      brief: Events and activities the children would enjoy.
+    - id: shows
+      title: Shows & sports
+      brief: Family-suitable theater, music, puppet shows, planetarium shows and games.
+  - - id: quirky
+      title: Quirky & off the beaten path
+      brief: Unusual museums, roadside oddities, hidden gems and odd local traditions.
+    - id: landmarks
+      title: Landmarks & history
+      brief: Historic sites, landmarks, museums and tours, especially with hands-on programs this weekend.
+  - - id: food
+      title: Food & markets
+      brief: >-
+        At least four different restaurants (farm-to-table or distinctive ethnic cuisine, no chains),
+        some close to home and some farther out, plus any farmers market or food event.
+  - - id: towns
+      title: Towns to explore
+      brief: >-
+        What is happening this weekend in a variety of towns and neighborhoods within reach,
+        especially ones that are not already favorite places.
+    - id: rainy
+      title: Rainy-day backups
+      brief: Memorable indoor options that do not depend on the weather.

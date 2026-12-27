@@ -1,0 +1,88 @@
+name: Weekend email
+
+on:
+  schedule:
+    # Wednesday, aiming to land around 6pm Eastern. GitHub can delay or drop scheduled runs,
+    # so later attempts follow; once the email has gone out they do nothing.
+    - cron: "33 17 * * 3"
+      timezone: "America/New_York"
+    - cron: "13 19 * * 3"
+      timezone: "America/New_York"
+    - cron: "13 21 * * 3"
+      timezone: "America/New_York"
+    - cron: "13 7 * * 4"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      only_me:
+        description: "Test: send only to GMAIL_USER and don't record it"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # commit data/history.json
+
+concurrency:
+  group: weekend-email
+  cancel-in-progress: false
+
+jobs:
+  email:
+    # Opt-in: the Wednesday schedule only runs once you set the repository variable ENABLE_SCHEDULE=true
+    # (Settings -> Secrets and variables -> Actions -> Variables). Manual runs always work.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_SCHEDULE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ONLY_ME: ${{ inputs.only_me }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # a queued backup run must see the history the previous run pushed
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: npm install -g @github/copilot@1.0.129
+
+      # The AI step deliberately gets no mail credentials.
+      - name: Research and build the email
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          COPILOT_MODEL: claude-sonnet-5.5
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then python -m planner build --skip-if-sent; else python -m planner build; fi
+
+      - name: Send
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+        run: |
+          if [ "$ONLY_ME" = "true" ]; then python -m planner send --only-me; else python -m planner send; fi
+
+      - name: Keep a copy of the email
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: email
+          path: out/email.html
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Save history
+        run: |
+          git add data 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name "weekend-planner[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: record weekend email $(date -u +%F)"
+          git pull --rebase -q && git push
