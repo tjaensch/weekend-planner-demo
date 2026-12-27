@@ -9,7 +9,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from . import verify
+from . import config, verify
+from .config import FALLBACK_NOTE
 
 PER_SECTION = 5
 BATCH = 7
@@ -63,6 +64,19 @@ def model_unavailable(output: str) -> bool:
     return False
 
 
+def used_model(stdout: str) -> str:
+    """The model that wrote the reply, so the alert can name it."""
+    model = ""
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+            if event["type"] == "assistant.message":
+                model = event["data"].get("model") or model
+        except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+            continue
+    return model
+
+
 def run_copilot(prompt: str, web: bool) -> tuple[dict, int, float]:
     exe = os.environ.get("COPILOT_BIN") or shutil.which("copilot")
     if not exe:
@@ -87,6 +101,8 @@ def run_copilot(prompt: str, web: bool) -> tuple[dict, int, float]:
     if model and run.returncode != 0 and model_unavailable(run.stdout + "\n" + run.stderr):
         print(f"[ai] WARNING: model {model} is not available; using Copilot's default")
         run = invoke(cmd)
+        config.OUT_DIR.mkdir(exist_ok=True)
+        (config.OUT_DIR / FALLBACK_NOTE).write_text(json.dumps({"wanted": model, "used": used_model(run.stdout)}))
     if run.returncode != 0:
         raise ResearchError(f"Copilot CLI failed: {(run.stderr or run.stdout)[-400:]}")
     reply, searches, credits = parse_events(run.stdout)

@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PREFS_PATH = ROOT / "config" / "preferences.yml"
 HISTORY_PATH = ROOT / "data" / "history.json"
 OUT_DIR = ROOT / "out"
+FALLBACK_NOTE = "model-fallback.json"  # written when the preferred model was unavailable
 TZ = ZoneInfo("America/New_York")
 KEEP_WEEKENDS = 26  # must cover the longest rest period in preferences.yml
 

@@ -63,7 +63,7 @@ The schedule is Wednesday around 6pm US Eastern; change the times in
 
 Runs use Copilot's default model. To prefer one, set the repository variable `COPILOT_MODEL`
 (`gh variable set COPILOT_MODEL --body <model-name>`). If that model becomes unavailable, the run falls back to the
-default and logs a `WARNING`.
+default and emails `GMAIL_USER` (nobody else) with the steps to fix it.
 
 ## What gets in
 

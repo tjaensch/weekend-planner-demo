@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from . import config, demo, render, research, send, verify, weather
@@ -12,7 +13,7 @@ MIN_ITEMS = 5
 
 
 def build(skip_if_sent: bool) -> int:
-    for name in ("digest.json", "email.html", "email.txt"):
+    for name in ("digest.json", "email.html", "email.txt", config.FALLBACK_NOTE):
         (config.OUT_DIR / name).unlink(missing_ok=True)
     prefs = config.load_prefs()
     today = config.today()
@@ -61,12 +62,28 @@ def deliver(only_me: bool) -> int:
     return 0
 
 
+def alert() -> int:
+    """Emails only the owner if the build had to fall back to another model."""
+    path = config.OUT_DIR / config.FALLBACK_NOTE
+    if not path.exists():
+        return 0
+    repo = os.environ.get("GITHUB_REPOSITORY", "OWNER/REPO")
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    run_url = f"https://github.com/{repo}/actions/runs/{run_id}" if run_id else ""
+    subject, text = send.model_alert(json.loads(path.read_text()), repo, run_url)
+    send.send(subject, text, None, only_me=True)
+    print("[alert] emailed GMAIL_USER about the model fallback")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="planner")
-    parser.add_argument("command", choices=["build", "send", "demo"])
+    parser.add_argument("command", choices=["build", "send", "alert", "demo"])
     parser.add_argument("--skip-if-sent", action="store_true", help="build: do nothing if this weekend already went out")
     parser.add_argument("--only-me", action="store_true", help="send: only to GMAIL_USER, without recording history")
     args = parser.parse_args()
+    if args.command == "alert":
+        return alert()
     if args.command == "demo":
         demo.build(config.today())
         return 0

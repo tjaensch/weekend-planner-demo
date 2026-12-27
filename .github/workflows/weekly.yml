@@ -69,6 +69,14 @@ jobs:
         run: |
           if [ "$ONLY_ME" = "true" ]; then python -m planner send --only-me; else python -m planner send; fi
 
+      # Goes to GMAIL_USER only, even if a later step failed after falling back.
+      - name: Tell me if the preferred model was unavailable
+        if: ${{ !cancelled() }}
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python -m planner alert
+
       - name: Keep a copy of the email
         if: always()
         uses: actions/upload-artifact@v4

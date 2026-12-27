@@ -146,15 +146,17 @@ def test_demo_rejects_the_bad_suggestions(tmp_path, monkeypatch):
     ('Execution failed: Model "old-model" is not available.', True),
     ("Execution failed: rate limit reached", False),
 ])
-def test_retired_model_falls_back_to_the_default(monkeypatch, error, falls_back):
+def test_retired_model_falls_back_to_the_default(tmp_path, monkeypatch, error, falls_back):
     calls = []
+    monkeypatch.setattr(config, "OUT_DIR", tmp_path)
 
     def fake_run(args, **kwargs):
         calls.append("--model" in args)
         if "--model" in args:
             line = json.dumps({"type": "session.error", "data": {"message": error}})
             return subprocess.CompletedProcess(args, 1, line, "")
-        return subprocess.CompletedProcess(args, 0, '{"type":"assistant.message","data":{"content":"{}"}}', "")
+        reply = json.dumps({"type": "assistant.message", "data": {"content": "{}", "model": "new-model"}})
+        return subprocess.CompletedProcess(args, 0, reply, "")
 
     monkeypatch.setenv("COPILOT_BIN", "copilot")
     monkeypatch.setenv("COPILOT_MODEL", "old-model")
@@ -162,10 +164,14 @@ def test_retired_model_falls_back_to_the_default(monkeypatch, error, falls_back)
     if falls_back:
         assert research.run_copilot("hi", web=False)[0] == {}
         assert calls == [True, False]
+        note = json.loads((tmp_path / config.FALLBACK_NOTE).read_text())
+        subject, text = send.model_alert(note, "me/planner", "")
+        assert "old-model" in subject and "--body new-model --repo me/planner" in text
     else:
         with pytest.raises(research.ResearchError):
             research.run_copilot("hi", web=False)
         assert calls == [True]
+        assert not (tmp_path / config.FALLBACK_NOTE).exists()
 
 
 def test_only_me_ignores_the_recipient_list(monkeypatch):
