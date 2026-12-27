@@ -77,8 +77,10 @@ link before a long drive. Sites that block automated reading are left out.
 
 ## Cost
 
-In my runs, about 120–150 AI credits (roughly $1.20–1.50) per email with `claude-sonnet-5.5`. Each run's log shows the
-total. Fewer sections or items cost less.
+Each email uses AI credits from your Copilot plan. How many depends on the model and on how much you ask for, so send
+a test first: the run's log shows the total. Fewer sections or items cost less. See
+[Copilot billing](https://docs.github.com/copilot/concepts/billing/usage-based-billing-for-individuals) for current
+rates.
 
 ## Tests
 
