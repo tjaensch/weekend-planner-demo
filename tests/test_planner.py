@@ -1,3 +1,5 @@
+import json
+import subprocess
 from datetime import date
 
 import pytest
@@ -138,6 +140,32 @@ def test_demo_rejects_the_bad_suggestions(tmp_path, monkeypatch):
     text = (tmp_path / "email.txt").read_text()
     assert "Cedar Hollow Lantern Walk" in text and "Birchport Kite Festival" in text
     assert not any(bad in text for bad in ("Harvest Gala", "Balloon Glow", "Winter Fair", "$40"))
+
+
+@pytest.mark.parametrize("error, falls_back", [
+    ('Execution failed: Model "old-model" is not available.', True),
+    ("Execution failed: rate limit reached", False),
+])
+def test_retired_model_falls_back_to_the_default(monkeypatch, error, falls_back):
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append("--model" in args)
+        if "--model" in args:
+            line = json.dumps({"type": "session.error", "data": {"message": error}})
+            return subprocess.CompletedProcess(args, 1, line, "")
+        return subprocess.CompletedProcess(args, 0, '{"type":"assistant.message","data":{"content":"{}"}}', "")
+
+    monkeypatch.setenv("COPILOT_BIN", "copilot")
+    monkeypatch.setenv("COPILOT_MODEL", "old-model")
+    monkeypatch.setattr(research.subprocess, "run", fake_run)
+    if falls_back:
+        assert research.run_copilot("hi", web=False)[0] == {}
+        assert calls == [True, False]
+    else:
+        with pytest.raises(research.ResearchError):
+            research.run_copilot("hi", web=False)
+        assert calls == [True]
 
 
 def test_only_me_ignores_the_recipient_list(monkeypatch):

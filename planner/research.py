@@ -49,6 +49,20 @@ def extract_json(text: str) -> dict:
         raise ResearchError(f"reply was not JSON: {text[:200]!r}") from e
 
 
+def model_unavailable(output: str) -> bool:
+    """True when the CLI refused the requested model, e.g. because it has been retired."""
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+            message = event["data"]["message"] if event["type"] == "session.error" else ""
+        except (json.JSONDecodeError, KeyError, TypeError):
+            message = line
+        if message.lstrip().startswith(("Model ", "Execution failed: Model ", "Error: Model ")) \
+                and "is not available" in message:
+            return True
+    return False
+
+
 def run_copilot(prompt: str, web: bool) -> tuple[dict, int, float]:
     exe = os.environ.get("COPILOT_BIN") or shutil.which("copilot")
     if not exe:
@@ -59,14 +73,20 @@ def run_copilot(prompt: str, web: bool) -> tuple[dict, int, float]:
                 "--allow-all-tools", "--allow-all-urls"]
     else:
         cmd += ["--available-tools"]
-    if os.environ.get("COPILOT_MODEL"):
-        cmd += ["--model", os.environ["COPILOT_MODEL"]]
     env = {k: os.environ[k] for k in PASS_ENV if k in os.environ}  # no mail credentials reach the agent
-    with tempfile.TemporaryDirectory() as cwd:
-        try:
-            run = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=cwd, env=env)
-        except subprocess.TimeoutExpired as e:
-            raise ResearchError("Copilot CLI timed out") from e
+    model = os.environ.get("COPILOT_MODEL")
+
+    def invoke(args: list[str]) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as cwd:
+            try:
+                return subprocess.run(args, capture_output=True, text=True, timeout=900, cwd=cwd, env=env)
+            except subprocess.TimeoutExpired as e:
+                raise ResearchError("Copilot CLI timed out") from e
+
+    run = invoke(cmd + ["--model", model] if model else cmd)
+    if model and run.returncode != 0 and model_unavailable(run.stdout + "\n" + run.stderr):
+        print(f"[ai] WARNING: model {model} is not available; using Copilot's default")
+        run = invoke(cmd)
     if run.returncode != 0:
         raise ResearchError(f"Copilot CLI failed: {(run.stderr or run.stdout)[-400:]}")
     reply, searches, credits = parse_events(run.stdout)

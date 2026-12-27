@@ -61,8 +61,9 @@ You need a GitHub Copilot plan and a Gmail account.
 The schedule is Wednesday around 6pm US Eastern; change the times in
 [weekly.yml](.github/workflows/weekly.yml).
 
-Runs use Copilot's default model. To choose one, set the repository variable `COPILOT_MODEL`
-(`gh variable set COPILOT_MODEL --body <model-name>`).
+Runs use Copilot's default model. To prefer one, set the repository variable `COPILOT_MODEL`
+(`gh variable set COPILOT_MODEL --body <model-name>`). If that model becomes unavailable, the run falls back to the
+default and logs a `WARNING`.
 
 ## What gets in
 
