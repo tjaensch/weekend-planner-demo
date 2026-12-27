@@ -57,7 +57,7 @@ jobs:
       - name: Research and build the email
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-          COPILOT_MODEL: claude-sonnet-5.5
+          COPILOT_MODEL: ${{ vars.COPILOT_MODEL }} # empty uses Copilot's default model
         run: |
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then python -m planner build --skip-if-sent; else python -m planner build; fi
 

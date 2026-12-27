@@ -61,6 +61,9 @@ You need a GitHub Copilot plan and a Gmail account.
 The schedule is Wednesday around 6pm US Eastern; change the times in
 [weekly.yml](.github/workflows/weekly.yml).
 
+Runs use Copilot's default model. To choose one, set the repository variable `COPILOT_MODEL`
+(`gh variable set COPILOT_MODEL --body <model-name>`).
+
 ## What gets in
 
 Anything its linked page doesn't support is dropped: pages that don't load or don't name it, events without a matching
