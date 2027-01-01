@@ -3,6 +3,8 @@
 A weekly email with things to do the coming weekend, researched by AI and checked by code. It runs on GitHub Actions:
 no server, no database.
 
+📖 **Read the write-up on Medium:** [A Weekly Email That Answers "What Are We Doing This Weekend?"](https://medium.com/@tebugging/a-weekly-email-that-answers-what-are-we-doing-this-weekend-9542db4a07eb)
+
 **The AI finds and words it. Code checks the page.**
 
 ![Sample email](docs/images/email-top.png)
