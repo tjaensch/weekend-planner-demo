@@ -2,13 +2,12 @@ name: Weekend email
 
 on:
   schedule:
-    # Wednesday, aiming to land around 6pm Eastern. GitHub can delay or drop scheduled runs,
-    # so later attempts follow; once the email has gone out they do nothing.
-    - cron: "33 17 * * 3"
+    # GitHub can start scheduled runs hours late. So an attempt is made every hour from early Wednesday, and the first
+    # one that actually starts at 2pm Eastern or later sends the email (see the gate job). Once it has gone out, the
+    # remaining attempts do nothing. The last two lines are fallbacks.
+    - cron: "17 4-16 * * 3"
       timezone: "America/New_York"
-    - cron: "13 19 * * 3"
-      timezone: "America/New_York"
-    - cron: "13 21 * * 3"
+    - cron: "13 19,21 * * 3"
       timezone: "America/New_York"
     - cron: "13 7 * * 4"
       timezone: "America/New_York"
@@ -27,10 +26,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  email:
+  gate:
     # Opt-in: the Wednesday schedule only runs once you set the repository variable ENABLE_SCHEDULE=true
     # (Settings -> Secrets and variables -> Actions -> Variables). Manual runs always work.
     if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_SCHEDULE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          due=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            if [ "$(TZ=America/New_York date +%u)" = 3 ] && [ "$(TZ=America/New_York date +%H)" -lt 14 ]; then
+              due=false
+              echo "Before 2pm Wednesday; a later attempt will send"
+            elif [ "$(gh run list -R "$GITHUB_REPOSITORY" --workflow weekly.yml --event schedule --status failure \
+                  --json createdAt -q '[.[] | select((.createdAt | fromdate) > (now - 172800))] | length')" -ge 2 ]; then
+              due=false # each retry can spend a full run of AI credits
+              echo "::warning::Two scheduled runs already failed; not retrying. Fix the cause, then run it by hand."
+            fi
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+  email:
+    needs: gate
+    if: ${{ needs.gate.outputs.due == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

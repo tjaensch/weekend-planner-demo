@@ -10,7 +10,7 @@ no server, no database.
 Everything here is made up: the family, the towns and the events in the sample.
 
 ```
-GitHub Actions (Wednesday evening, or on demand)
+GitHub Actions (Wednesday, or on demand)
   build ─► National Weather Service forecast (US only)
         ─► Copilot CLI web search, per topic group
         ─► code checks: date, state, drive time, repeats, and that the linked page supports the item
@@ -58,7 +58,9 @@ You need a GitHub Copilot plan and a Gmail account.
 5. Turn on the schedule: add the repository variable `ENABLE_SCHEDULE` with value `true`
    (`gh variable set ENABLE_SCHEDULE --body true`).
 
-The schedule is Wednesday around 6pm US Eastern; change the times in
+The email aims to arrive on Wednesday between about 2pm and 4pm US Eastern. GitHub can start scheduled runs hours late,
+so the workflow makes an attempt every hour and the first one that starts at 2pm or later sends. It is not guaranteed.
+Change the times and the 2pm cutoff in
 [weekly.yml](.github/workflows/weekly.yml).
 
 Runs use Copilot's default model. To prefer one, set the repository variable `COPILOT_MODEL`
